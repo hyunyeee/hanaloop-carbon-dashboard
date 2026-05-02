@@ -2,6 +2,7 @@ import type {
   Activity,
   ActivityType,
   CalculatedEmission,
+  DashboardFilters,
   EmissionFactor,
   EmissionTotalByMonth,
   EmissionTotalByType,
@@ -77,4 +78,25 @@ export function getMonthlyEmissionTotals(emissions: CalculatedEmission[]): Emiss
     month,
     emissionKgCO2e,
   })).sort((a, b) => a.month.localeCompare(b.month));
+}
+
+export function filterCalculatedEmissions(
+  data: CalculatedEmission[],
+  filters: DashboardFilters,
+): CalculatedEmission[] {
+  return data.filter((emission) => {
+    const matchesActivityType =
+      filters.activityType === "all" || emission.type === filters.activityType;
+    const matchesMonth = filters.month === "all" || emission.date.startsWith(filters.month);
+
+    return matchesActivityType && matchesMonth;
+  });
+}
+
+export function getMonthlyEmissionSummary(data: CalculatedEmission[]): EmissionTotalByMonth[] {
+  return getMonthlyEmissionTotals(data);
+}
+
+export function getEmissionSummaryByType(data: CalculatedEmission[]): EmissionTotalByType[] {
+  return getEmissionTotalsByType(data);
 }

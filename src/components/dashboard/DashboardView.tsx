@@ -1,36 +1,109 @@
+"use client";
+
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { activities, emissionFactors } from "@/data/seed";
 import {
   calculateEmissions,
+  filterCalculatedEmissions,
+  getEmissionSummaryByType,
+  getMonthlyEmissionSummary,
   getTopEmissionSource,
   getTotalEmissionKgCO2e,
   getTotalEmissionTCO2e,
 } from "@/lib/emissions";
+import { useDashboardStore } from "@/store/useDashboardStore";
+import type { ActivityTypeFilter, MonthFilter } from "@/types/emissions";
+import { EmissionByTypeChart } from "./EmissionByTypeChart";
+import { MonthlyEmissionsChart } from "./MonthlyEmissionsChart";
 
 const calculatedEmissions = calculateEmissions(activities, emissionFactors);
-const totalEmissionKgCO2e = getTotalEmissionKgCO2e(calculatedEmissions);
-const totalEmissionTCO2e = getTotalEmissionTCO2e(totalEmissionKgCO2e);
-const topSource = getTopEmissionSource(calculatedEmissions);
+const activityTypeOptions: Array<{ label: string; value: ActivityTypeFilter }> = [
+  { label: "전체", value: "all" },
+  { label: "전기", value: "전기" },
+  { label: "원소재", value: "원소재" },
+  { label: "운송", value: "운송" },
+];
+const monthOptions: MonthFilter[] = [
+  "all",
+  ...Array.from(new Set(calculatedEmissions.map((emission) => emission.date.slice(0, 7)))).sort(),
+];
 
 const numberFormatter = new Intl.NumberFormat("ko-KR", {
   maximumFractionDigits: 2,
 });
 
 export function DashboardView() {
+  const activityTypeFilter = useDashboardStore((state) => state.activityTypeFilter);
+  const monthFilter = useDashboardStore((state) => state.monthFilter);
+  const setActivityTypeFilter = useDashboardStore((state) => state.setActivityTypeFilter);
+  const setMonthFilter = useDashboardStore((state) => state.setMonthFilter);
+
+  const filteredEmissions = filterCalculatedEmissions(calculatedEmissions, {
+    activityType: activityTypeFilter,
+    month: monthFilter,
+  });
+  const totalEmissionKgCO2e = getTotalEmissionKgCO2e(filteredEmissions);
+  const totalEmissionTCO2e = getTotalEmissionTCO2e(totalEmissionKgCO2e);
+  const topSource = getTopEmissionSource(filteredEmissions);
+  const monthlySummary = getMonthlyEmissionSummary(filteredEmissions);
+  const typeSummary = getEmissionSummaryByType(filteredEmissions);
+
   return (
     <section className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold text-slate-950">Dashboard</h1>
+        <h1 className="text-2xl font-semibold text-slate-950">Carbon Emissions Dashboard</h1>
         <p className="mt-2 text-sm text-slate-500">
-          Carbon emissions summary calculated from local seed data.
+          Track monthly PCF activity data and understand emissions by source.
         </p>
       </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Filters</CardTitle>
+          <CardDescription>Filter local calculated emissions data.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="grid gap-4 md:grid-cols-2">
+            <label className="space-y-2">
+              <span className="text-sm font-medium text-slate-700">Activity Type</span>
+              <select
+                className="h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-950 shadow-sm transition-colors outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"
+                value={activityTypeFilter}
+                onChange={(event) =>
+                  setActivityTypeFilter(event.target.value as ActivityTypeFilter)
+                }
+              >
+                {activityTypeOptions.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="space-y-2">
+              <span className="text-sm font-medium text-slate-700">Month</span>
+              <select
+                className="h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-950 shadow-sm transition-colors outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"
+                value={monthFilter}
+                onChange={(event) => setMonthFilter(event.target.value)}
+              >
+                {monthOptions.map((month) => (
+                  <option key={month} value={month}>
+                    {month === "all" ? "전체" : month}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+        </CardContent>
+      </Card>
 
       <div className="grid gap-4 md:grid-cols-3">
         <Card>
           <CardHeader>
             <CardTitle>Total Emissions</CardTitle>
-            <CardDescription>Calculated total emissions</CardDescription>
+            <CardDescription>Filtered total emissions</CardDescription>
           </CardHeader>
           <CardContent>
             <p className="text-3xl font-semibold text-slate-950">
@@ -48,7 +121,7 @@ export function DashboardView() {
           <CardContent>
             <p className="text-3xl font-semibold text-slate-950">{topSource?.type ?? "-"}</p>
             <p className="mt-1 text-sm text-slate-500">
-              {numberFormatter.format(topSource?.emissionKgCO2e ?? 0)} kgCO₂e
+              {numberFormatter.format((topSource?.emissionKgCO2e ?? 0) / 1000)} tCO₂e
             </p>
           </CardContent>
         </Card>
@@ -56,13 +129,35 @@ export function DashboardView() {
         <Card>
           <CardHeader>
             <CardTitle>Records</CardTitle>
-            <CardDescription>Original activity records</CardDescription>
+            <CardDescription>Filtered activity records</CardDescription>
           </CardHeader>
           <CardContent>
             <p className="text-3xl font-semibold text-slate-950">
-              {activities.length.toLocaleString("ko-KR")}
+              {filteredEmissions.length.toLocaleString("ko-KR")}
             </p>
             <p className="mt-1 text-sm text-slate-500">rows</p>
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="grid gap-4 xl:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle>Monthly Emissions</CardTitle>
+            <CardDescription>Monthly total emissions in tCO₂e.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <MonthlyEmissionsChart data={monthlySummary} />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Emissions by Source</CardTitle>
+            <CardDescription>Activity type share in tCO₂e.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <EmissionByTypeChart data={typeSummary} />
           </CardContent>
         </Card>
       </div>
@@ -88,7 +183,7 @@ export function DashboardView() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {calculatedEmissions.map((emission) => (
+                {filteredEmissions.map((emission) => (
                   <tr key={emission.id} className="hover:bg-slate-50">
                     <td className="px-6 py-4 whitespace-nowrap text-slate-600">{emission.date}</td>
                     <td className="px-6 py-4 font-medium whitespace-nowrap text-slate-950">
@@ -110,6 +205,13 @@ export function DashboardView() {
                     </td>
                   </tr>
                 ))}
+                {filteredEmissions.length === 0 && (
+                  <tr>
+                    <td colSpan={6} className="px-6 py-12 text-center text-sm text-slate-400">
+                      No activity data for the selected filters
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>
