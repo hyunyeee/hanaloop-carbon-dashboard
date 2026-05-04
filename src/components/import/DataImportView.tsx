@@ -95,6 +95,7 @@ export function DataImportView() {
           setSuccessMessage(
             `${importedCount.toLocaleString("ko-KR")} rows imported. Previous activity data was replaced.`,
           );
+          window.sessionStorage.removeItem("carbon-dashboard:data:v1");
           refreshDashboardData();
         } catch (error) {
           setErrorMessage(error instanceof Error ? error.message : "CSV 업로드에 실패했습니다.");
