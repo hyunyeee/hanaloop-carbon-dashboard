@@ -1,12 +1,16 @@
 # Carbon Emissions Dashboard
 
+### 프로젝트 링크
+
+https://hyunyeee-carbon-dashboard.vercel.app
+
 ### 1. 프로젝트 소개
 
 Carbon Emissions Dashboard는 기업의 활동 데이터와 배출계수를 기반으로 탄소 배출량을 계산하고, 핵심 지표와 시각화를 통해 배출 현황을 빠르게 파악할 수 있는 대시보드입니다.
 
 PCF(Product Carbon Footprint)는 제품 또는 활동 단위에서 발생하는 온실가스 배출량을 CO₂e 기준으로 환산한 값입니다. 이 프로젝트에서는 활동량(Activity)과 배출계수(Emission Factor)를 매칭해 kgCO₂e 단위의 배출량을 계산하고, 대시보드에서는 tCO₂e 중심으로 표시합니다.
 
-주요 타겟 사용자는 CSV 기반 원본 데이터를 다루는 실무자와, 월별/유형별 배출 흐름을 빠르게 확인해야 하는 경영자입니다.
+주요 타겟 사용자는 CSV 기반 원본 데이터를 다루는 실무자와, 월별/유형별 배출 흐름 및 요약 리포트를 빠르게 확인해야 하는 경영자입니다.
 
 ### 2. 기술 스택
 
@@ -35,6 +39,9 @@ PCF(Product Carbon Footprint)는 제품 또는 활동 단위에서 발생하는 
 - **필터링**  
   활동 유형과 월 필터를 적용하면 KPI, 차트, 테이블이 동일한 필터 기준으로 즉시 업데이트됩니다.
 
+- **텍스트 기반 Reports**  
+  Dashboard와 중복되는 차트/KPI를 반복하지 않고, Executive Summary, Key Findings, Risk & Opportunity, Data Quality Notes 형태의 경영진용 요약 리포트를 제공합니다.
+
 ### 4. 시스템 구조
 
 데이터 흐름은 다음 순서로 구성했습니다.
@@ -46,7 +53,7 @@ CSV → PapaParse parsing → Supabase activities 저장 → Supabase 조회 →
 
 - **컴포넌트 구조**  
   `Sidebar`는 화면 전환만 담당하고, 각 View는 자신의 도메인 UI만 담당합니다.  
-  `DashboardView`는 계산 결과 표시, `DataImportView`는 CSV 업로드, `EmissionFactorsView`는 배출계수 조회/표시를 맡습니다.
+  `DashboardView`는 계산 결과 표시, `DataImportView`는 CSV 업로드, `EmissionFactorsView`는 배출계수 조회/표시, `ReportsView`는 계산 결과를 문장형 리포트로 변환하는 역할을 맡습니다.
 
 - **데이터 / UI / 상태 분리**  
   타입은 `src/types/emissions.ts`, seed 데이터는 `src/data/seed.ts`, 계산 로직은 `src/lib/emissions.ts`, Supabase 연동은 `src/lib/supabase-emissions.ts`에 분리했습니다. UI 컴포넌트가 계산식이나 DB row mapping을 직접 알지 않도록 구성했습니다.
@@ -73,6 +80,9 @@ CSV → PapaParse parsing → Supabase activities 저장 → Supabase 조회 →
 - **Skeleton loading**  
   Supabase 조회가 매우 빠르게 끝날 때 텍스트 로딩이 깜빡이는 문제가 있어 최소 600ms 로딩 시간을 두고, KPI/차트/테이블 영역별 skeleton을 표시했습니다.
 
+- **SessionStorage cache**  
+  사이드바 화면 이동 시 매번 skeleton이 짧게 깜빡이지 않도록 Dashboard와 Emission Factors 데이터를 sessionStorage에 캐싱했습니다. 첫 hydration mismatch를 피하기 위해 초기 서버 렌더와 클라이언트 첫 렌더는 동일하게 유지하고, hydration 이후 캐시를 사용하도록 처리했습니다.
+
 - **Seed fallback**  
   Supabase 환경변수 누락, RLS 설정 문제, 빈 데이터 상태에서도 평가자가 UI와 계산 흐름을 확인할 수 있도록 seed 데이터를 fallback으로 사용했습니다.
 
@@ -81,6 +91,9 @@ CSV → PapaParse parsing → Supabase activities 저장 → Supabase 조회 →
 
 - **필터 UX**  
   필터 변경은 서버 재조회 없이 이미 로드된 계산 데이터에서 즉시 반영합니다. 사용자가 필터를 바꿀 때마다 loading을 보여주지 않아 대시보드 탐색 흐름이 끊기지 않습니다.
+
+- **Reports UX**  
+  경영자 화면은 차트보다 해석 가능한 문장을 우선했습니다. 최대 배출원, 최고 배출 월, 데이터 품질 상태를 텍스트로 제공해 의사결정자가 빠르게 읽을 수 있도록 구성했습니다.
 
 ### 7. 설계 결정 & Trade-off
 
@@ -93,6 +106,9 @@ CSV → PapaParse parsing → Supabase activities 저장 → Supabase 조회 →
 - **Client-side Supabase vs API 서버**  
   API Route나 서버 액션을 만들면 보안과 검증 계층을 더 잘 분리할 수 있습니다. 다만 이번 과제에서는 인증 없이 최소 연결을 목표로 했기 때문에 client-side Supabase를 사용했습니다.
 
+- **Skeleton 유지 vs 즉시 seed 표시**  
+  Vercel 썸네일과 초기 화면 안정성을 위해 seed fallback은 유지하되, 실제 데이터 조회 중에는 skeleton을 보여주는 방식을 선택했습니다. 대신 sessionStorage 캐싱으로 탭 이동 시 반복 로딩 체감을 줄였습니다.
+
 - **Simple schema vs 확장성**  
   `activities`와 `emission_factors`를 단순한 테이블로 유지했습니다. 버전 관리, 업로드 이력, 조직별 권한 같은 확장은 아직 넣지 않아 구현 범위를 명확히 했습니다.
 
@@ -103,6 +119,8 @@ AI는 구현 보조와 검증 관점 정리에 사용했습니다.
 - 컴포넌트 구조 초안 설계
 - Zustand 상태 구조 정리
 - Supabase row mapping 및 CSV validation 흐름 작성
+- Skeleton loading, sessionStorage cache, hydration mismatch 원인 점검
+- 텍스트 기반 Reports 화면의 정보 구조 설계
 - README 구조화와 trade-off 설명 정리
 
 검증은 AI 답변에 의존하지 않고 로컬 명령으로 확인했습니다.
@@ -137,3 +155,13 @@ Supabase RLS가 켜져 있다면 `activities`, `emission_factors`에 대해 anon
 - 배출계수 버전별 계산 결과 비교
 - CSV validation 상세 리포트 제공
 - 리포트 다운로드 기능
+
+### 12. 개발 기간
+
+과제는 2일(48시간) 내 수행 조건이었으며, 토요일과 월요일에 나누어 진행했습니다.
+
+- 1일차 (토): 프로젝트 초기 세팅, 대시보드 구조 설계, seed 데이터 기반 계산 로직 및 차트/필터 구현
+- 2일차 (월): Supabase 연동, CSV 업로드 및 replace 처리, skeleton loading UX 개선, 캐싱 적용, reports view 및 README 작성
+
+커밋 히스토리 기준으로 주요 기능은 짧은 시간 안에 집중적으로 구현되었으며,
+전체적으로 약 6~8시간 정도의 순수 개발 시간이 소요되었습니다.
