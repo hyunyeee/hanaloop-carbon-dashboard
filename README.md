@@ -75,6 +75,35 @@ CSV → PapaParse parsing → Supabase activities 저장 → Supabase 조회 →
 
 `1 tCO₂e = 1000 kgCO₂e`
 
+### 5-1. 스키마 다이어그램
+
+Supabase에서는 활동 데이터와 배출계수를 별도 테이블로 관리합니다. 현재는 단순한 과제 범위를 유지하기 위해 물리적 foreign key를 두지 않고, 앱 계산 로직에서 `type + description` 조합으로 배출계수를 매칭합니다.
+
+```mermaid
+erDiagram
+  activities {
+    uuid id PK
+    date date
+    text type
+    text description
+    numeric amount
+    text unit
+    timestamp created_at
+  }
+
+  emission_factors {
+    uuid id PK
+    text type
+    text description
+    numeric factor
+    text factor_unit
+    text version
+    timestamp created_at
+  }
+
+  activities }o..o{ emission_factors : "matched by type + description"
+```
+
 ### 6. UX 설계
 
 - **Skeleton loading**  
