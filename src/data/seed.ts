@@ -105,6 +105,23 @@ export const activities: Activity[] = [
   { id: "a25", date: "2025-06-01", type: "운송", description: "트럭", amount: 123, unit: "ton-km" },
   { id: "a26", date: "2025-07-01", type: "운송", description: "트럭", amount: 41, unit: "ton-km" },
   { id: "a27", date: "2025-08-01", type: "운송", description: "트럭", amount: 123, unit: "ton-km" },
+  {
+    id: "a28",
+    date: "2025-05-01",
+    type: "전기",
+    description: "한국전력",
+    amount: 101,
+    unit: "kWh",
+  },
+  {
+    id: "a29",
+    date: "2025-05-01",
+    type: "원소재",
+    description: "플라스틱 1",
+    amount: 232,
+    unit: "kg",
+  },
+  { id: "a30", date: "2025-05-01", type: "운송", description: "트럭", amount: 12, unit: "ton-km" },
 ];
 
 export const emissionFactors: EmissionFactor[] = [
