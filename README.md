@@ -4,6 +4,13 @@
 
 https://hyunyeee-carbon-dashboard.vercel.app
 
+### 주요 화면 구성
+<b>Dashboard</b>
+<img width="5025" height="3990" alt="main" src="https://github.com/user-attachments/assets/65a84722-574b-4b6b-9cee-6149d70ba42c" />
+
+<b>Data Import / Reports</b>
+<img width="5040" height="6306" alt="feature" src="https://github.com/user-attachments/assets/35cebae4-1032-4326-8576-ae85f4df202d" />
+
 ### 1. 프로젝트 소개
 
 Carbon Emissions Dashboard는 기업의 활동 데이터와 배출계수를 기반으로 탄소 배출량을 계산하고, 핵심 지표와 시각화를 통해 배출 현황을 빠르게 파악할 수 있는 대시보드입니다.
